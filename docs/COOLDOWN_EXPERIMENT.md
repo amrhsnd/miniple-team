@@ -1,0 +1,47 @@
+# Track A cooldown experiment
+
+Starting revision `ab78ea34b49edc000e8dc05128857ce6b036c721` (`v1.0.2`). The learning-rate multiplier during cooldown is `1 - progress**a`, applied to Muon and AdamW. The proposal uses `a=1.0` for the linear control, `a=0.5` for the candidate, and `a=0.7` for the proposed ablation. The intermediate exponent tests whether validation loss changes monotonically with the shape. The primary measurement is the control branch's final frozen full-vocabulary CE minus the candidate branch's CE, after exactly 2,999,910,400 tokens per model.
+
+![Learning-rate multipliers across training and during cooldown](cooldown_schedule.png)
+
+## Pilot commands
+
+On the allocated Linux machine, follow [the setup guide](SETUP.md) to install the environment and run the starter, artifact and validation-only data access checks. Run the following from the repository root with `.venv` activated. Replace GPU ID `0` with the allocated ID if needed.
+
+```bash
+set -euo pipefail
+mkdir -p runs
+python -u prepare_data.py --out-dir data/ultrafineweb_pilot \
+  --stage1-tokens 210000000 --decay-tokens 90000000 \
+  --mix-start-tokens 150000000 2>&1 | tee runs/pilot_prepare.log
+python train.py --data-dir data/ultrafineweb_pilot --validate-data-only
+
+export GPU_ID=0 SEED=1337 DATA_DIR=data/ultrafineweb_pilot
+export STAGE1_TOKENS=210000000 DECAY_TOKENS=90000000
+export MIX_START_TOKENS=150000000 WARMUP_TOKENS=1000000
+
+OUT_DIR=runs/pilot_linear bash scripts/train.sh
+sha256sum runs/pilot_linear/stage1_end.pt
+for exponent in 1.0 0.5 0.7; do
+  COOLDOWN_EXPONENT="$exponent" OUT_DIR="runs/pilot_branch_$exponent" \
+    bash scripts/train.sh --resume runs/pilot_linear/stage1_end.pt
+done
+```
+
+The pilot runs for 1,830 updates (299,827,200 tokens), with the first 200 updates serving as the smoke test. The mixture starts after 915 updates, and `stage1_end.pt` is saved after 1,281 updates. Each branch completes the remaining 549 updates. Check GPU memory, the logged learning rates for both optimizers, and the frozen validation CE. Compare the uninterrupted and resumed linear scores to measure variation introduced by resuming. Use pilot results for implementation checks.
+
+After pilot verification, the full experiment uses `data/ultrafineweb_3b` prepared with the default budgets. Start a new shell or unset the pilot overrides before using the full recipe. Run the uninterrupted linear control first, then resume fresh output directories from its `stage1_end.pt` for the paired comparison. Score each `final_l3_mix.pt` with `scripts/evaluate_loss.py --batch-size 20`, using that run's prepared data directory and a distinct `--out` path.
+
+## Experiment ledger
+
+| Run | Seed | Scheduled tokens | GPU hours | Result or status |
+|---|---:|---:|---:|---|
+| CPU schedule checks | — | — | 0 | Passed. Linear factors matched the original for all 18,310 updates. The candidate and ablation passed phase and ordering checks. |
+| Frozen validation and tokenizer verification | — | — | 0 | Passed bundled manifest check. |
+| Pilot data preparation | 1337 | — | — | Pending Linux data setup. |
+| Uninterrupted pilot control | 1337 | 299,827,200 | — | Pending GPU allocation. |
+| Pilot branches from `stage1_end.pt` | 1337 | 89,948,160 new per branch | — | Pending pilot checkpoint. |
+| Uninterrupted full control | 1337 | 2,999,910,400 | — | Pending pilot results. |
+| Full branches from `stage1_end.pt` | 1337 | 899,973,120 new per branch | — | Pending full control checkpoint. |
+
+For each training attempt, record the exact command, Git revision and diff, data and checkpoint SHA-256 hashes, environment, elapsed GPU time, and measured result. Keep failed attempts in the ledger.

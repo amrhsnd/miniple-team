@@ -172,6 +172,8 @@ def parse_args():
         default=10_000_000,
         help="Warm up linearly for this many predicted tokens before holding the peak LR stable",
     )
+    p.add_argument("--cooldown-exponent", type=float, default=1.0,
+                   help="WSD cooldown factor is 1 - progress**exponent (default: linear)")
     p.add_argument("--weight-decay", type=float, default=0.1)
     p.add_argument("--beta1", type=float, default=0.9)
     p.add_argument("--beta2", type=float, default=0.95)
@@ -221,7 +223,10 @@ def parse_args():
 
     p.add_argument("--seed", type=int, default=1337)
     p.add_argument("--resume", type=Path, default=None)
-    return p.parse_args()
+    args = p.parse_args()
+    if not 0.0 < args.cooldown_exponent < float("inf"):
+        p.error("--cooldown-exponent must be finite and positive")
+    return args
 
 
 def choose_device(spec: str) -> torch.device:
@@ -274,8 +279,9 @@ def wsd_lr(
     stage1_steps: int,
     base_lr: float,
     warmup_steps: int,
+    cooldown_exponent: float = 1.0,
 ) -> float:
-    """Warmup -> Stable -> linear Decay to zero."""
+    """Linearly warm up, hold the peak, then decay to zero."""
     warmup_steps = max(1, int(warmup_steps))
 
     if step < warmup_steps:
@@ -290,6 +296,8 @@ def wsd_lr(
     if decay_steps == 1:
         return 0.0
     frac = min(1.0, decay_index / (decay_steps - 1))
+    if cooldown_exponent != 1.0:
+        frac = frac ** cooldown_exponent
     return base_lr * (1.0 - frac)
 
 
@@ -637,6 +645,7 @@ def main():
         "warmup_tokens_requested": args.warmup_tokens,
         "warmup_steps": warmup_steps,
         "warmup_scheduled_tokens": warmup_scheduled_tokens,
+        "cooldown_exponent": args.cooldown_exponent,
         "lr": args.lr,
         "sampled_softmax": args.sampled_softmax,
         "full_softmax_at_decay": args.full_softmax_at_decay,
@@ -728,6 +737,9 @@ def main():
                         f"current={schedule[key]}. Keep micro-batch, grad-accum, sequence length, "
                         "token budgets, and warmup unchanged when resuming/branching."
                     )
+            previous_exponent = ckpt_schedule.get("cooldown_exponent", 1.0)
+            if previous_exponent != args.cooldown_exponent and int(ckpt["step"]) + 1 > stage1_steps:
+                raise ValueError("Cannot change --cooldown-exponent after cooldown updates have started")
             ckpt_lr = float(ckpt_schedule.get("lr", float("nan")))
             if not math.isclose(ckpt_lr, float(schedule["lr"]), rel_tol=0.0, abs_tol=1e-12):
                 raise ValueError(
@@ -798,6 +810,7 @@ def main():
             stage1_steps,
             1.0,
             warmup_steps,
+            args.cooldown_exponent,
         )
         lr = args.lr * lr_factor
         for group in optimizer.param_groups:

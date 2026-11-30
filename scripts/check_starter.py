@@ -14,23 +14,46 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def parser_defaults(filename, arguments):
+def load_function(filename, name, namespace):
     tree = ast.parse((ROOT / filename).read_text(), filename)
     function = next(node for node in tree.body
-                    if isinstance(node, ast.FunctionDef) and node.name == "parse_args")
+                    if isinstance(node, ast.FunctionDef) and node.name == name)
+    exec(compile(ast.Module(body=[function], type_ignores=[]), filename, "exec"), namespace)
+    return namespace[name]
+
+
+def parser_defaults(filename, arguments):
     namespace = {"argparse": argparse, "Path": Path,
                  "__file__": str(ROOT / filename),
                  "NANOCHAT_TOKENIZER_REPO": "unused", "NANOCHAT_TOKENIZER_REVISION": "unused"}
-    exec(compile(ast.Module(body=[function], type_ignores=[]), filename, "exec"), namespace)
+    parse_args = load_function(filename, "parse_args", namespace)
     old_argv = sys.argv
     try:
         sys.argv = [filename, *arguments]
-        return namespace["parse_args"]()
+        return parse_args()
     finally:
         sys.argv = old_argv
 
 
+def check_cooldown():
+    wsd_lr = load_function("train.py", "wsd_lr", {})
+    total, stable, warmup = 18_310, 12_817, 62
+    original = ([step / warmup for step in range(1, warmup + 1)]
+                + [1.0] * (stable - warmup)
+                + [1.0 - step / (total - stable - 1) for step in range(total - stable)])
+    curves = {exponent: [wsd_lr(step, total, stable, 1.0, warmup, exponent)
+                         for step in range(total)] for exponent in (1.0, 0.7, 0.5)}
+    assert curves[1.0] == original
+    for curve in curves.values():
+        assert curve[:stable] == original[:stable]
+        assert curve[stable] == 1.0 and curve[-1] == 0.0
+        assert all(left >= right for left, right in zip(curve[stable:], curve[stable + 1:]))
+    for linear, ablation, candidate in zip(*(curves[a][stable + 1:-1] for a in (1.0, 0.7, 0.5))):
+        assert candidate < ablation < linear
+
+
 def main():
+    check_cooldown()
     sources = [*ROOT.glob("*.py"), *(ROOT / "scripts").glob("*.py")]
     for source in sources:
         ast.parse(source.read_text(), str(source))
@@ -44,6 +67,7 @@ def main():
         assert defaults.seed == 1337
         if name == "train.py":
             assert defaults.warmup_tokens == 10_000_000 and defaults.resume is None
+            assert defaults.cooldown_exponent == 1.0
             assert defaults.validate_data_only is False
         else:
             assert defaults.l2_revision == "02c85641e3d19a854be2e09139c25adaa9518063"
@@ -71,7 +95,7 @@ def main():
             file.chmod(0o755)
         env = dict(os.environ)
         for key in ("PYTHON", "OUT_DIR", "DATA_DIR", "STAGE1_TOKENS", "DECAY_TOKENS",
-                    "MIX_START_TOKENS", "WARMUP_TOKENS", "GPU_ID"):
+                    "MIX_START_TOKENS", "WARMUP_TOKENS", "COOLDOWN_EXPONENT", "SEED", "GPU_ID"):
             env.pop(key, None)
         log = root / "calls.jsonl"
         gpu_log = root / "gpu_calls.log"
@@ -96,7 +120,7 @@ def main():
                     "--stage1-tokens": "2100000000", "--decay-tokens": "900000000",
                     "--mix-start-tokens": "1500000000", "--warmup-tokens": "10000000",
                     "--micro-batch": "20", "--grad-accum": "4", "--seq-len": "2048",
-                    "--seed": "1337"}
+                    "--seed": "1337", "--cooldown-exponent": "1.0"}
         for flag, value in expected.items():
             assert train[train.index(flag) + 1] == value, (flag, train)
         assert "--resume" not in train and "--compile" in train
@@ -108,10 +132,13 @@ def main():
         assert refused.returncode != 0 and "already contains" in refused.stderr
         checkpoint = run / "latest.pt"
         checkpoint.touch()
-        subprocess.run([*command, "--resume", str(checkpoint)], env=env,
+        branch_env = dict(env, OUT_DIR="runs/candidate", COOLDOWN_EXPONENT="0.5", SEED="1338")
+        subprocess.run([*command, "--resume", str(checkpoint)], env=branch_env,
                        check=True, capture_output=True, text=True)
         resumed = json.loads(log.read_text().splitlines()[-1])
         assert resumed[-2:] == ["--resume", str(checkpoint)]
+        assert resumed[resumed.index("--cooldown-exponent") + 1] == "0.5"
+        assert resumed[resumed.index("--seed") + 1] == "1338"
         data = root / "data/ultrafineweb_3b"
         data.mkdir(parents=True)
         metadata = data / "metadata.json"
@@ -131,6 +158,7 @@ def main():
                                       capture_output=True, text=True)
         assert failed_train.returncode == 9
     print(f"PASS: {len(sources)} Python files, shell syntax, 3B defaults, fresh/resume guards, mandatory references, CPU preflight before GPU access, error propagation.")
+    print("PASS: all 18,310 learning-rate factors match the original linear control; candidate curves pass phase and ordering checks.")
     print("No model was trained; no GPU, network, or third-party Python package was used.")
 
 
