@@ -4,6 +4,8 @@ Starting revision `ab78ea34b49edc000e8dc05128857ce6b036c721` (`v1.0.2`). The lea
 
 ![Learning-rate multipliers across training and during cooldown](cooldown_schedule.png)
 
+See the [team update](TEAM_UPDATE.md) for progress and the proposed division of work.
+
 ## Pilot commands
 
 On the allocated Linux machine, follow [the setup guide](SETUP.md) to install the environment and run the starter, artifact and validation-only data access checks. Run the following from the repository root with `.venv` activated. Replace GPU ID `0` with the allocated ID if needed.
@@ -38,7 +40,7 @@ After pilot verification, the full experiment uses `data/ultrafineweb_3b` prepar
 |---|---:|---:|---:|---|
 | CPU schedule checks | — | — | 0 | Passed. Linear factors matched the original for all 18,310 updates. The candidate and ablation passed phase and ordering checks. |
 | Frozen validation and tokenizer verification | — | — | 0 | Passed bundled manifest check. |
-| Pilot data preparation | 1337 | — | — | Pending Linux data setup. |
+| Pilot data preparation | 1337 | — | — | Prepared in Colab. Local copy passed the trainer’s data, frozen validation, and tokenizer checks. |
 | Uninterrupted pilot control | 1337 | 299,827,200 | — | Pending GPU allocation. |
 | Pilot branches from `stage1_end.pt` | 1337 | 89,948,160 new per branch | — | Pending pilot checkpoint. |
 | Uninterrupted full control | 1337 | 2,999,910,400 | — | Pending pilot results. |
