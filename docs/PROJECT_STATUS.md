@@ -44,6 +44,7 @@ Record one row per task. Use `proposed`, `in progress`, `blocked`, `ready for re
 
 | Owner | Task | Branch | Files / scope | Status | Next handoff |
 |---|---|---|---|---|---|
+| Amir / agent in this chat | Integrate Emily + instructor updates; cleanup and verify | `integration/pilot-ready` | Integration across source, setup/protocol, pilot launcher/runbook, tracker; remove superseded handoff and disposable caches | In progress; authorized by Amir | CPU checks and reviewed integration PR; preserve pilot data and reference evidence |
 | Amir / agent in this chat | Shared coordination tracker | `docs/project-coordination` | `AGENTS.md`, `README.md`, `docs/TEAM_UPDATE.md`, `docs/PROJECT_STATUS.md` | Ready for review | Review and integrate; no training-code changes |
 | Emily | Pilot execution | `emily-training` | Pilot launcher, GPU runbook, remote `runs/pilot_*` artifacts | Proposed; runtime status unconfirmed | Confirm readiness and record run manifest |
 
