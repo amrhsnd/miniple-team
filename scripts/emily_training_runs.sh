@@ -13,6 +13,10 @@
 # with a message, so nothing is overwritten.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+python_bin="${PYTHON:-$PWD/.venv/bin/python}"
+
+[[ -z "$(git status --porcelain)" ]] || {
+  echo "Use a clean checkout of the agreed training commit before launching the pilot." >&2; exit 1; }
 
 # Pilot recipe from docs/COOLDOWN_EXPERIMENT.md. Control and branches must match.
 export GPU_ID="${GPU_ID:-0}"
@@ -31,6 +35,13 @@ LEDGER=runs/emily_pilot_ledger.txt
 [[ -f "$DATA_DIR/metadata.json" ]] || {
   echo "Missing $DATA_DIR. Upload or prepare the pilot data first." >&2; exit 1; }
 mkdir -p runs
+exec 8>runs/emily_pilot.lock
+flock -n 8 || { echo "Another pilot runner owns this checkout." >&2; exit 1; }
+
+# Verify the transferred bytes and prepared-data contract before querying a GPU.
+(cd "$DATA_DIR" && sha256sum --check ../../docs/pilot_data.sha256)
+CUDA_VISIBLE_DEVICES="" "$python_bin" train.py --data-dir "$DATA_DIR" --validate-data-only
+gpu_description="$(nvidia-smi -i "$GPU_ID" --query-gpu=name,uuid,driver_version --format=csv,noheader)"
 
 is_complete() { [[ "$(cat "$1/status" 2>/dev/null)" == complete ]]; }
 has_started() { [[ -e "$1/metrics.jsonl" || -e "$1/latest.pt" ]]; }
@@ -39,14 +50,17 @@ has_started() { [[ -e "$1/metrics.jsonl" || -e "$1/latest.pt" ]]; }
   echo "date: $(date -Is)"
   echo "git commit: $(git rev-parse HEAD)"
   echo "uncommitted changes: $(git status --porcelain | tr '\n' ' ')"
-  echo "gpu: $(nvidia-smi -i "$GPU_ID" --query-gpu=name,uuid,driver_version --format=csv,noheader)"
+  echo "gpu: $gpu_description"
   echo "data metadata sha256: $(sha256sum "$DATA_DIR/metadata.json")"
+  cat docs/pilot_data.sha256
 } | tee -a "$LEDGER"
+"$python_bin" -m pip freeze > runs/environment.txt
 
 run_logged() {  # name, then the command
   local name=$1; shift
   local start; start=$(date +%s)
   echo "=== Starting $name at $(date -Is) ===" | tee -a "$LEDGER"
+  { printf 'command: '; printf '%q ' "$@"; printf '\n'; } | tee -a "$LEDGER"
   "$@"
   echo "=== Finished $name: $(( $(date +%s) - start )) s wall time ===" | tee -a "$LEDGER"
 }
@@ -61,6 +75,7 @@ else
   run_logged "control (exponent 1.0, uninterrupted)" \
     env COOLDOWN_EXPONENT=1.0 OUT_DIR="$CONTROL" bash scripts/train.sh
 fi
+[[ -f "$CHECKPOINT" ]] || { echo "Missing common checkpoint: $CHECKPOINT" >&2; exit 1; }
 echo "checkpoint sha256: $(sha256sum "$CHECKPOINT")" | tee -a "$LEDGER"
 
 # Step 2: three branches. 1.0 = resumed linear, 0.5 = candidate, 0.7 = ablation.
@@ -77,7 +92,7 @@ for exponent in 1.0 0.5 0.7; do
 done
 
 # Step 3: summary of the final frozen validation loss (lower is better).
-python - "$CONTROL" runs/pilot_branch_1.0 runs/pilot_branch_0.5 runs/pilot_branch_0.7 <<'EOF' | tee -a "$LEDGER"
+"$python_bin" - "$CONTROL" runs/pilot_branch_1.0 runs/pilot_branch_0.5 runs/pilot_branch_0.7 <<'EOF' | tee -a "$LEDGER"
 import json, sys
 for run in sys.argv[1:]:
     rows = [json.loads(line) for line in open(f"{run}/metrics.jsonl")]

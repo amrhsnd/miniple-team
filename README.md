@@ -6,6 +6,10 @@ Build and test an improvement to a **146,496,016-parameter language model** on *
 
 **3B and 50B refer to training tokens, not model parameters.** Both supplied checkpoints have the same 146.5M-parameter architecture. The default command trains a new model from random initialization for approximately 3B tokens. It does not load either supplied checkpoint.
 
+## Team cooldown experiment
+
+Our Track A study compares cooldown exponents 1.0, 0.5, and 0.7. Start with the [shared tracker](docs/PROJECT_STATUS.md), then follow the [pilot GPU runbook](docs/EMILY_GPU_RUNBOOK.md) using the frozen tag `pilot-ready-2026-12-05`. The [experiment guide](docs/COOLDOWN_EXPERIMENT.md) explains the paired control and branches. The 620 MB pilot is transferred separately and checked with [its SHA256 manifest](docs/pilot_data.sha256); the full 6.02 GB dataset uses the instructor downloader below.
+
 ## Source, prepared data, and optional checkpoints
 
 Get the source from the public [spindro/miniple-challenge repository](https://github.com/spindro/miniple-challenge) and the optional checkpoints from [release v1.1.0](https://github.com/spindro/miniple-challenge/releases/tag/v1.1.0). The source checkout includes code, documents, assignment and historical results, and the **frozen validation file and tokenizer**. The two full training checkpoints are separate release assets. **Scratch training needs neither checkpoint.** Download the prepared **3B training data** as three separate assets from [data release `data-3b-v1`](https://github.com/spindro/miniple-challenge/releases/tag/data-3b-v1). Training data is kept out of Git. See [downloads and attribution](docs/DISTRIBUTION.md).

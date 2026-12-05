@@ -22,7 +22,8 @@ This standard-library check validates syntax and 3B defaults and exercises the l
 ```bash
 bash scripts/install.sh
 source .venv/bin/activate
-python -m pip freeze > environment.txt
+mkdir -p runs
+python -m pip freeze > runs/environment.txt
 nvidia-smi
 ```
 
