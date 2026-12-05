@@ -1,5 +1,12 @@
 # Working in the MiniPLE student assignment
 
+## Shared team coordination
+
+- Before planning or editing, read `docs/PROJECT_STATUS.md` for the current experiment, ownership, pending integrations, and frozen training version. Read that file from the latest fetched `origin/main` as well if your branch is older; fetch remote refs without pulling into a running training checkout. If remote access is unavailable, state that your coordination information may be stale.
+- Follow its coordination workflow: use your own branch, record your task and files before editing, and check overlapping ownership with the teammate before changing those files. A claim becomes visible to others only after it is pushed and shared; the Markdown tracker is not a lock.
+- Keep `docs/PROJECT_STATUS.md` current when handing off or finishing work. Record the branch/commit, changed files, actual checks, remaining work, and artifact locations. Preserve other teammates' entries; reconcile concurrent tracker edits rather than replacing the file.
+- Keep the code, configuration, and data of an active run fixed. Develop changes in a separate checkout and coordinate a new run before applying training changes. Never infer GPU allocation or permission to launch training from a tracker entry.
+
 Read `README.md`, `docs/PROTOCOL.md`, the chosen section of `docs/TRACKS.md`, and the relevant code before editing. The student's stated track, approved resource allocation, and current experiment proposal define the task. If the track is unclear, inspect existing work and ask one focused question while doing safe setup checks.
 
 ## Help the student conduct an experiment

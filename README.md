@@ -1,5 +1,7 @@
 # MiniPLE: small language models, measurable improvements
 
+**Team members and agents:** read [project status and coordination](docs/PROJECT_STATUS.md) before starting work. It records ownership, completed work, pending integrations, and the training version.
+
 Build and test an improvement to a **146,496,016-parameter language model** on **one NVIDIA RTX 3090 (24 GB)**. Choose one main track, state a hypothesis, run controlled experiments, and explain what the evidence supports. A well-explained negative result is a valid research outcome.
 
 **3B and 50B refer to training tokens, not model parameters.** Both supplied checkpoints have the same 146.5M-parameter architecture. The default command trains a new model from random initialization for approximately 3B tokens. It does not load either supplied checkpoint.
