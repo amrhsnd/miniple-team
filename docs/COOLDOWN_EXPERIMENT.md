@@ -4,11 +4,11 @@ Starting revision `ab78ea34b49edc000e8dc05128857ce6b036c721` (`v1.0.2`). The lea
 
 ![Learning-rate multipliers across training and during cooldown](cooldown_schedule.png)
 
-See the [team update](TEAM_UPDATE.md) for progress and the proposed division of work.
+See [project status](PROJECT_STATUS.md) for ownership and progress, and the [GPU runbook](EMILY_GPU_RUNBOOK.md) for the frozen pilot version, data transfer, and artifact backup. The integrated instructor reference is CE **3.0082439556717873**; the paired control/candidate comparison remains the primary result. The supplied full baseline does not provide our common pre-cooldown checkpoint, so this experiment retains its own uninterrupted linear control and resumed branches.
 
 ## Pilot commands
 
-On the allocated Linux machine, follow [the setup guide](SETUP.md) to install the environment and run the starter, artifact and validation-only data access checks. Run the following from the repository root with `.venv` activated. Replace GPU ID `0` with the allocated ID if needed.
+On the allocated Linux machine, follow the [GPU runbook](EMILY_GPU_RUNBOOK.md). After copying the verified pilot data, the standard entry point is `bash scripts/emily_training_runs.sh`; it runs the control and three branches and records the ledger. The expanded commands below explain that same recipe. Reconstruct the pilot only if a verified copy is unavailable; the full-data downloader installs the 3B corpus, not this pilot. Replace GPU ID `0` with the allocated ID if needed.
 
 ```bash
 set -euo pipefail
@@ -32,7 +32,7 @@ done
 
 The pilot runs for 1,830 updates (299,827,200 tokens), with the first 200 updates serving as the smoke test. The mixture starts after 915 updates, and `stage1_end.pt` is saved after 1,281 updates. Each branch completes the remaining 549 updates. Check GPU memory, the logged learning rates for both optimizers, and the frozen validation CE. Compare the uninterrupted and resumed linear scores to measure variation introduced by resuming. Use pilot results for implementation checks.
 
-After pilot verification, the full experiment uses `data/ultrafineweb_3b` prepared with the default budgets. Start a new shell or unset the pilot overrides before using the full recipe. Run the uninterrupted linear control first, then resume fresh output directories from its `stage1_end.pt` for the paired comparison. Score each `final_l3_mix.pt` with `scripts/evaluate_loss.py --batch-size 20`, using that run's prepared data directory and a distinct `--out` path.
+After pilot verification, the full experiment uses `data/ultrafineweb_3b` downloaded and hash-checked following [SETUP.md](SETUP.md), or independently reconstructed and verified against the canonical hashes. Start a new shell or unset the pilot overrides before using the full recipe. Run the uninterrupted linear control first, then resume fresh output directories from its `stage1_end.pt` for the paired comparison. Score each `final_l3_mix.pt` with `scripts/evaluate_loss.py --batch-size 20`, using that run's prepared data directory and a distinct `--out` path.
 
 ## Experiment ledger
 
