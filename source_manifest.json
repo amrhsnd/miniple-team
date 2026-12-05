@@ -348,8 +348,8 @@
     "sha256": "61b3d78c67b2562d36c390fe80cced1b3df32c8ba1cf07aa9e489160b98d006a"
   },
   "docs/PROJECT_STATUS.md": {
-    "bytes": 10697,
-    "sha256": "b804a398a76d5dc95ed01ece79cac77c1ed5ed34bdfefbf9171de40d5f977537"
+    "bytes": 10578,
+    "sha256": "ed9c695e7d7fcd9fb052254354634fa7a56ec614abb7dbc5e3bf2bb2430d0c97"
   },
   "docs/PROTOCOL.md": {
     "bytes": 13042,
@@ -368,8 +368,8 @@
     "sha256": "6cc2c507ee41665a7792b569d158ff8110ca6fae4fca4be83ea9f65adf663273"
   },
   "docs/VERIFICATION.md": {
-    "bytes": 11193,
-    "sha256": "3943b551088c3e66b06da2a2799cb4863922830af30f1a1dd7112d0b27b148c7"
+    "bytes": 11619,
+    "sha256": "b5a8b68faf5ac3af7d365735bc38efd6511a486c320dbb6c04c1a83bd50d80c1"
   },
   "docs/cooldown_schedule.png": {
     "bytes": 133004,

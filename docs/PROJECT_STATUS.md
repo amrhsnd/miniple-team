@@ -29,7 +29,7 @@ These are CPU and packaging results, not Linux/CUDA compatibility or measured qu
 
 | Task | Owner | Status / completion condition |
 |---|---|---|
-| Integrate and verify the handoff version | Amir / agent in this chat | Implementation and CPU checks complete on `integration/pilot-ready`; publish via reviewed PR and tag `pilot-ready-2026-12-05` |
+| Integrate and verify the handoff version | Amir / agent in this chat | Done in this handoff: [PR #3](https://github.com/amrhsnd/miniple-team/pull/3), fixed tag `pilot-ready-2026-12-05`; code checks recorded at `2e215b5` |
 | Confirm allocation, GPU operator and transfer | Emily is the intended operator; confirmation pending | Record machine, allocated GPU, approved budget, frozen commit, environment and dataset location below |
 | Validate the actual GPU-machine copy | Emily, after allocation | Check all seven hashes, CPU checks and CUDA environment using the runbook |
 | Run and inspect the pilot | Emily, after allocation and handoff | Control and three branches complete; compare uninterrupted/resumed linear CE; retain logs and checkpoints |
@@ -38,11 +38,10 @@ These are CPU and packaging results, not Linux/CUDA compatibility or measured qu
 
 ## Active work and file ownership
 
-Use one row per task and explicit `proposed`, `in progress`, `blocked`, `ready for review`, or `done` status. Unknown owners stay unassigned. Update the integration row to `done` when its PR is merged and the tag is published.
+Use one row per active task and explicit `proposed`, `in progress`, `blocked`, `ready for review`, or `done` status. Unknown owners stay unassigned. Integration and cleanup are complete in this handoff; details are in the history below.
 
 | Owner | Task | Branch / version | Files / scope | Status | Next handoff |
 |---|---|---|---|---|---|
-| Amir / agent in this chat | Integration, cleanup and verification authorized by Amir | `integration/pilot-ready` / `pilot-ready-2026-12-05` | Upstream/Emily integration, launcher safeguards, runbook, tracker, duplicate cleanup | Ready for review | Reviewed PR, merge and fixed tag; then Emily's GPU-machine preflight |
 | Emily | Pilot execution | Frozen tag `pilot-ready-2026-12-05` | `runs/pilot_linear`, `runs/pilot_branch_*`; remote job and artifacts | Proposed; runtime status unconfirmed | Confirm allocation and record manifest before launching |
 
 No other active ownership has been confirmed. Claim a task before editing overlapping files. Move completed details to handoff history and preserve other teammates' entries.
@@ -101,4 +100,4 @@ The pilot launcher checks the same manifest with Linux `sha256sum`. For full dat
 Append date, owner, branch/commit or PR, changed scope, actual checks, remaining work and artifact location. Use explicit `pending` values rather than inventing results. The experiment ledger owns per-run scientific evidence.
 
 - **2026-12-05 — Amir / agent, `docs/project-coordination`:** created the tracker and agent instructions; PR #2 merged at `49a2130`. Initial snapshot reviewed `7f8261d`, recorded 29 passing tests, and identified pending Emily/upstream integrations.
-- **2026-12-05 — Amir / agent, `integration/pilot-ready`:** integrated Emily through `4dcbde3` and upstream through `99aa2da`; preserved cooldown logic and instructor reference evidence. Updated the GPU handoff, added pilot hashes and launcher preflight/locking checks, consolidated the superseded team note, and removed about 437 MB of verified local duplicates/caches. Starter check, 49 tests, frozen references and pilot data-only validation passed. GPU allocation, remote checks and training results remain pending. Publish the reviewed integration and tag before handing the run to Emily.
+- **2026-12-05 — Amir / agent, `integration/pilot-ready`:** integrated Emily through `4dcbde3` and upstream through `99aa2da`; preserved cooldown logic and instructor reference evidence. Updated the GPU handoff, added pilot hashes and launcher preflight/locking checks, consolidated the superseded team note, and removed about 437 MB of verified local duplicates/caches. Starter check, 49 tests, frozen references and pilot data-only validation passed. GPU allocation, remote checks and training results remain pending. Delivered through [PR #3](https://github.com/amrhsnd/miniple-team/pull/3) with fixed handoff tag `pilot-ready-2026-12-05`. Training code was verified at `2e215b5`; the final follow-up changes only status documentation and its source manifest.
