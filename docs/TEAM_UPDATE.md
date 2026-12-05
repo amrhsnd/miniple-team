@@ -1,5 +1,7 @@
 # MiniPLE team update
 
+This is the initial handoff note. Use [PROJECT_STATUS.md](PROJECT_STATUS.md) for current progress, ownership, and coordination; use [COOLDOWN_EXPERIMENT.md](COOLDOWN_EXPERIMENT.md) for the experiment recipe and run ledger.
+
 The cooldown code and the 300M-token pilot dataset are ready. Our next step is to run the pilot on an RTX 3090.
 
 For Track A, we’re testing whether reducing the learning rate faster during the final 30% of training improves the model’s predictions. We’ll compare the original linear curve (exponent 1.0), a faster drop (0.5), and an intermediate curve (0.7). We’ll use the same data and seed and compare final loss on the frozen validation set. Lower loss is better.
