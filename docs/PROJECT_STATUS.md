@@ -8,7 +8,7 @@ Read this before starting work, including when using an agent. This document own
 
 Track A: change the final 30% learning-rate cooldown and compare full-vocabulary next-token validation CE at equal training tokens. Exponents are 1.0 (linear control), 0.5 (candidate), and 0.7 (ablation), with seed 1337 and fixed data. Lower final CE is better.
 
-Stage: CPU-verified pilot handoff. Emily's latest launcher/runbook and instructor updates are integrated in the handoff version. No team GPU result or active remote run has been confirmed here. The next step is for Emily to confirm allocation, copy/check the pilot, record the manifest below, and run it.
+Stage: Pilot complete (2026-12-06, Emily). Control and three branches finished on frozen tag `pilot-ready-2026-12-05`; pilot CE: linear 3.5029, resumed linear 3.5029, 0.7 3.5075, 0.5 3.5138. Next: team review of the pilot, then the full 3B experiment. Emily's latest launcher/runbook and instructor updates are integrated in the handoff version. No team GPU result or active remote run has been confirmed here. The next step is for Emily to confirm allocation, copy/check the pilot, record the manifest below, and run it.
 
 ## Completed and verified
 
@@ -42,7 +42,7 @@ Use one row per active task and explicit `proposed`, `in progress`, `blocked`, `
 
 | Owner | Task | Branch / version | Files / scope | Status | Next handoff |
 |---|---|---|---|---|---|
-| Emily | Pilot execution | Frozen tag `pilot-ready-2026-12-05` | `runs/pilot_linear`, `runs/pilot_branch_*`; remote job and artifacts | Proposed; runtime status unconfirmed | Confirm allocation and record manifest before launching |
+| Emily | Pilot execution | Frozen tag `pilot-ready-2026-12-05` (`41b0166`) | `runs/pilot_linear`, `runs/pilot_branch_*` | Done | Results in COOLDOWN_EXPERIMENT ledger; artifacts on Emily's Mac |
 
 No other active ownership has been confirmed. Claim a task before editing overlapping files. Move completed details to handoff history and preserve other teammates' entries.
 
@@ -59,8 +59,8 @@ No other active ownership has been confirmed. Claim a task before editing overla
 
 Fill missing fields before launch. Repeat for a new experiment or materially different configuration and retain previous records in the experiment ledger. A manifest does not authorize compute spending.
 
-- Operator and approved GPU budget: **not recorded**.
-- Machine / allocated GPU identifier: **not recorded**; never include credentials.
+- Actual Operator and GPU budget: about 4.3 GPU-hours of training across two Vast instances, plus setup time.
+- Machine / allocated GPU identifier: Vast.ai machine 150449 (instance 64387437), 1× RTX 3090, UUID GPU-805e9385-8d1c-50a2-636a-fc3a074f2860, driver 595.91.07. Attempt 1 on machine 138362 was stopped (thermal throttling).
 - Frozen version: **`pilot-ready-2026-12-05`**. Run `git rev-parse HEAD` after checking out this tag and record the full hash in the run ledger. Do not substitute moving `main` or the older `emily-training` branch.
 - Exact launch command: `GPU_ID=0 bash scripts/emily_training_runs.sh`, replacing `0` with the allocated GPU ID.
 - Environment: Linux x86_64 / Python 3.12 using the supplied installer; actual versions are recorded in `runs/environment.txt` by the launcher.
@@ -68,8 +68,8 @@ Fill missing fields before launch. Repeat for a new experiment or materially dif
 - Seed / exponents: `1337` / `1.0`, `0.5`, `0.7`.
 - Pilot budget: 1,830 updates, 299,827,200 tokens per model; common checkpoint after 1,281 updates; each resumed branch adds 549 updates (89,948,160 tokens).
 - Output paths: `runs/pilot_linear`, `runs/pilot_branch_1.0`, `_0.5`, `_0.7`; confirm they are fresh.
-- Run state and last observation: **no running job confirmed in this tracker**.
-- Raw logs, elapsed compute, evaluation JSON, checkpoint hashes and persistent artifact location: **pending**.
+- Run state and last observation: complete on 2026-12-06; no running job. Instances destroyed after backup.
+- Raw logs, elapsed compute, checkpoint hashes and artifact location: complete `runs/` copy (logs, plots, ledger, environment, 7 checkpoints) on Emily's Mac, all 7 SHA-256 checks OK against `runs/checkpoints.sha256`. Wall time: control 7,253 s; branches 2,200 / 2,186 / 2,176 s. CE taken from the trainer's final frozen 128×2048 validation; `scripts/evaluate_loss.py` not run for the pilot. `stage1_end.pt` SHA-256 3595c7cb…54092.
 - Before releasing a rented instance: copy required checkpoints as well as logs, environment and ledger; verify checkpoint hashes using the runbook.
 
 ## Data and storage
@@ -101,3 +101,4 @@ Append date, owner, branch/commit or PR, changed scope, actual checks, remaining
 
 - **2026-12-05 — Amir / agent, `docs/project-coordination`:** created the tracker and agent instructions; PR #2 merged at `49a2130`. Initial snapshot reviewed `7f8261d`, recorded 29 passing tests, and identified pending Emily/upstream integrations.
 - **2026-12-05 — Amir / agent, `integration/pilot-ready`:** integrated Emily through `4dcbde3` and upstream through `99aa2da`; preserved cooldown logic and instructor reference evidence. Updated the GPU handoff, added pilot hashes and launcher preflight/locking checks, consolidated the superseded team note, and removed about 437 MB of verified local duplicates/caches. Starter check, 49 tests, frozen references and pilot data-only validation passed. GPU allocation, remote checks and training results remain pending. Delivered through [PR #3](https://github.com/amrhsnd/miniple-team/pull/3) with fixed handoff tag `pilot-ready-2026-12-05`. Training code was verified at `2e215b5`; the final follow-up changes only status documentation and its source manifest.
+- **2026-12-06 — Emily, `emily/pilot-results`:** ran the pilot on frozen tag `pilot-ready-2026-12-05` (`41b0166`). Attempt 1 stopped (thermal throttling, machine 138362). Attempt 2 on machine 150449 completed the control and three branches; CE linear 3.5029, resumed linear 3.5029, 0.7 3.5075, 0.5 3.5138. All seven data hashes and seven checkpoint hashes verified. Remaining: team review, full 3B experiment.
