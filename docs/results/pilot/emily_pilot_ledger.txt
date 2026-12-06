@@ -1,0 +1,29 @@
+date: 2026-12-06T11:11:11+00:00
+git commit: 41b0166afeffaa584091620de3e1f35599d607b5
+uncommitted changes: 
+gpu: NVIDIA GeForce RTX 3090, GPU-805e9385-8d1c-50a2-636a-fc3a074f2860, 595.91.07
+data metadata sha256: f658dcd2c4e937079cae7b9a0953898dfdf05754315d182450355892e820e79a  data/ultrafineweb_pilot/metadata.json
+ff48bc6fa48dfcaa47257b437a0fb2465f1e8b5ccae7f3876de171a10acf50c5  decay_l2.bin
+3fef2e8d26a67bdccb6395af854b7482d9d4e0b196233fc571d3634830938861  decay_l3_qa.bin
+633f3102006e2c2d51c06d1e18a639ffac8609e174d59fb96485c3542911bc83  decay_l3_style.bin
+f658dcd2c4e937079cae7b9a0953898dfdf05754315d182450355892e820e79a  metadata.json
+3b9025af8614706be7e7a7212480436814b62350b8bb56a77ac8166cc1d07245  stage1_l2.bin
+78025606dd6a505cd74f4b187866bf5540ee83239131aa2f1ddefdfd2e104272  tokenizer.json
+cd9b0e5cbf20e45922905d249a1dfe397d66abe886aa622d2632eaeb604e81a8  val_l2.bin
+=== Starting control (exponent 1.0, uninterrupted) at 2026-12-06T11:11:12+00:00 ===
+command: env COOLDOWN_EXPONENT=1.0 OUT_DIR=runs/pilot_linear bash scripts/train.sh 
+=== Finished control (exponent 1.0, uninterrupted): 7253 s wall time ===
+checkpoint sha256: 3595c7cbb200517cea2aaf851ad19f7ce60538faee169ca82d8edc8553254092  runs/pilot_linear/stage1_end.pt
+=== Starting branch exponent 1.0 at 2026-12-06T13:12:06+00:00 ===
+command: env COOLDOWN_EXPONENT=1.0 OUT_DIR=runs/pilot_branch_1.0 bash scripts/train.sh --resume runs/pilot_linear/stage1_end.pt 
+=== Finished branch exponent 1.0: 2200 s wall time ===
+=== Starting branch exponent 0.5 at 2026-12-06T13:48:46+00:00 ===
+command: env COOLDOWN_EXPONENT=0.5 OUT_DIR=runs/pilot_branch_0.5 bash scripts/train.sh --resume runs/pilot_linear/stage1_end.pt 
+=== Finished branch exponent 0.5: 2186 s wall time ===
+=== Starting branch exponent 0.7 at 2026-12-06T14:25:12+00:00 ===
+command: env COOLDOWN_EXPONENT=0.7 OUT_DIR=runs/pilot_branch_0.7 bash scripts/train.sh --resume runs/pilot_linear/stage1_end.pt 
+=== Finished branch exponent 0.7: 2176 s wall time ===
+runs/pilot_linear            final validation loss 3.5029 at update 1830
+runs/pilot_branch_1.0        final validation loss 3.5029 at update 1830
+runs/pilot_branch_0.5        final validation loss 3.5138 at update 1830
+runs/pilot_branch_0.7        final validation loss 3.5075 at update 1830
