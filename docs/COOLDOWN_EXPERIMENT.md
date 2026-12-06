@@ -41,8 +41,11 @@ After pilot verification, the full experiment uses `data/ultrafineweb_3b` downlo
 | CPU schedule checks | — | — | 0 | Passed. Linear factors matched the original for all 18,310 updates. The candidate and ablation passed phase and ordering checks. |
 | Frozen validation and tokenizer verification | — | — | 0 | Passed bundled manifest check. |
 | Pilot data preparation | 1337 | — | — | Prepared in Colab. Local copy passed the trainer’s data, frozen validation, and tokenizer checks. |
-| Uninterrupted pilot control | 1337 | 299,827,200 | — | Pending GPU allocation. |
-| Pilot branches from `stage1_end.pt` | 1337 | 89,948,160 new per branch | — | Pending pilot checkpoint. |
+| Pilot attempt 1 (stopped) | 1337 | 299,827,200 | 0.47 | Stopped at update 110 on Vast machine 138362: GPU thermally throttled (89 °C, 225 MHz SM clock), 12.3k tok/s. Logs kept in `runs/attempt1_overheated/`. Not a result. |
+| Uninterrupted pilot control | 1337 | 299,827,200 | 2.01 | **CE 3.5029** (1,830 updates). Vast machine 150449, RTX 3090, ~46.6k tok/s stable phase. |
+| Pilot branch 1.0 (resumed linear) | 1337 | 89,948,160 new | 0.61 | **CE 3.5029**, identical to the uninterrupted control to 4 decimals: resuming adds no measurable change. |
+| Pilot branch 0.7 (ablation) | 1337 | 89,948,160 new | 0.60 | **CE 3.5075** (+0.0046 vs linear). |
+| Pilot branch 0.5 (candidate) | 1337 | 89,948,160 new | 0.60 | **CE 3.5138** (+0.0109 vs linear). Pilot ordering: linear < 0.7 < 0.5. Single seed and reduced budget, so this is a pilot observation, not the final result. |
 | Uninterrupted full control | 1337 | 2,999,910,400 | — | Pending pilot results. |
 | Full branches from `stage1_end.pt` | 1337 | 899,973,120 new per branch | — | Pending full control checkpoint. |
 
