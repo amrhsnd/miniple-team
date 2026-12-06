@@ -8,7 +8,7 @@ Read this before starting work, including when using an agent. This document own
 
 Track A: change the final 30% learning-rate cooldown and compare full-vocabulary next-token validation CE at equal training tokens. Exponents are 1.0 (linear control), 0.5 (candidate), and 0.7 (ablation), with seed 1337 and fixed data. Lower final CE is better.
 
-Stage: Pilot complete (2026-12-06, Emily). Control and three branches finished on frozen tag `pilot-ready-2026-12-05`; pilot CE: linear 3.5029, resumed linear 3.5029, 0.7 3.5075, 0.5 3.5138. Next: team review of the pilot, then the full 3B experiment. Emily's latest launcher/runbook and instructor updates are integrated in the handoff version. No team GPU result or active remote run has been confirmed here. The next step is for Emily to confirm allocation, copy/check the pilot, record the manifest below, and run it.
+Stage: Pilot complete (2026-12-06, Emily). Control and three branches finished on frozen tag `pilot-ready-2026-12-05`; pilot CE: linear 3.5029, resumed linear 3.5029, 0.7 3.5075, 0.5 3.5138. Next: team review of the pilot, then the full 3B experiment.
 
 ## Completed and verified
 
@@ -64,7 +64,7 @@ Fill missing fields before launch. Repeat for a new experiment or materially dif
 - Frozen version: **`pilot-ready-2026-12-05`**. Run `git rev-parse HEAD` after checking out this tag and record the full hash in the run ledger. Do not substitute moving `main` or the older `emily-training` branch.
 - Exact launch command: `GPU_ID=0 bash scripts/emily_training_runs.sh`, replacing `0` with the allocated GPU ID.
 - Environment: Linux x86_64 / Python 3.12 using the supplied installer; actual versions are recorded in `runs/environment.txt` by the launcher.
-- Dataset: shared pilot in `data/ultrafineweb_pilot/`; [expected hashes](pilot_data.sha256). **GPU-machine location and hash-check output pending**; preserve metadata unchanged.
+- Dataset: shared pilot in `data/ultrafineweb_pilot/`; [expected hashes](pilot_data.sha256). **copied to /workspace/miniple-team/data/ultrafineweb_pilot on the GPU machine; all seven hashes OK**; preserve metadata unchanged.
 - Seed / exponents: `1337` / `1.0`, `0.5`, `0.7`.
 - Pilot budget: 1,830 updates, 299,827,200 tokens per model; common checkpoint after 1,281 updates; each resumed branch adds 549 updates (89,948,160 tokens).
 - Output paths: `runs/pilot_linear`, `runs/pilot_branch_1.0`, `_0.5`, `_0.7`; confirm they are fresh.
