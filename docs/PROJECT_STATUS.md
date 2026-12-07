@@ -44,6 +44,8 @@ Use one row per active task and explicit `proposed`, `in progress`, `blocked`, `
 |---|---|---|---|---|---|
 | Emily | Pilot execution | Frozen tag `pilot-ready-2026-12-05` (`41b0166`) | `runs/pilot_linear`, `runs/pilot_branch_*` | Done | Results in COOLDOWN_EXPERIMENT ledger; artifacts on Emily's Mac |
 
+| Emily | Analysis: code review, plotting/summary script, pilot results check | `emily/analysis` | `docs/CODE_REVIEW.md`, `scripts/plot_results.py` | In progress | Next: evaluate_loss.py on a pilot checkpoint, benchmark plan, seed/noise rule |
+
 No other active ownership has been confirmed. Claim a task before editing overlapping files. Move completed details to handoff history and preserve other teammates' entries.
 
 ## Working in parallel
@@ -102,3 +104,5 @@ Append date, owner, branch/commit or PR, changed scope, actual checks, remaining
 - **2026-12-05 — Amir / agent, `docs/project-coordination`:** created the tracker and agent instructions; PR #2 merged at `49a2130`. Initial snapshot reviewed `7f8261d`, recorded 29 passing tests, and identified pending Emily/upstream integrations.
 - **2026-12-05 — Amir / agent, `integration/pilot-ready`:** integrated Emily through `4dcbde3` and upstream through `99aa2da`; preserved cooldown logic and instructor reference evidence. Updated the GPU handoff, added pilot hashes and launcher preflight/locking checks, consolidated the superseded team note, and removed about 437 MB of verified local duplicates/caches. Starter check, 49 tests, frozen references and pilot data-only validation passed. GPU allocation, remote checks and training results remain pending. Delivered through [PR #3](https://github.com/amrhsnd/miniple-team/pull/3) with fixed handoff tag `pilot-ready-2026-12-05`. Training code was verified at `2e215b5`; the final follow-up changes only status documentation and its source manifest.
 - **2026-12-06 — Emily, `emily/pilot-results`:** ran the pilot on frozen tag `pilot-ready-2026-12-05` (`41b0166`). Attempt 1 stopped (thermal throttling, machine 138362). Attempt 2 on machine 150449 completed the control and three branches; CE linear 3.5029, resumed linear 3.5029, 0.7 3.5075, 0.5 3.5138. All seven data hashes and seven checkpoint hashes verified. Remaining: team review, full 3B experiment.
+
+- **2026-12-07 — Emily, `emily/analysis`:** reviewed cooldown change `db9a2ea` (one training change; pilot logged LRs match the formula). Added `scripts/plot_results.py`: main validation-CE graph with target line, LR and training-CE graphs split by candidate count, and a summary table. Tested on pilot runs: Δ vs control branch 0.7 −0.0046, 0.5 −0.0110, resume gap 0.000015 (preliminary, one seed). Remaining: evaluate_loss.py, benchmarks, seed rule.
