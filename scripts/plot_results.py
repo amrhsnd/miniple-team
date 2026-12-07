@@ -100,3 +100,32 @@ panels[-1].legend()
 plt.tight_layout()
 plt.savefig(out_dir + "/support_training_loss.png")
 print("saved support_training_loss.png")
+
+# ---- Results table ----
+final = {}       # run name -> final validation loss
+exponent = {}    # run name -> cooldown exponent
+resumed = {}     # run name -> True if it is a branch (started from the saved checkpoint)
+for label, folder in runs.items():
+    records = [json.loads(line) for line in open(folder + "/metrics.jsonl")]
+    start = records[0]                                   # the first line describes the run
+    exponent[label] = start["schedule"]["cooldown_exponent"]
+    resumed[label] = start["resume"] is not None
+    validations = [r for r in records if r["event"] == "validation"]
+    final[label] = validations[-1]["loss"]               # the last test score
+
+# The fair control is the a = 1.0 branch: same starting point as the other branches
+control = [name for name in runs if resumed[name] and exponent[name] == 1.0][0]
+uninterrupted = [name for name in runs if not resumed[name]][0]
+
+table = ["| Run | a | Final validation loss | Difference vs control |",
+         "|---|---|---|---|"]
+for name in runs:
+    difference = final[control] - final[name]           # positive = better than control
+    table.append(f"| {name} | {exponent[name]} | {final[name]:.4f} | {difference:+.4f} |")
+resume_gap = abs(final[uninterrupted] - final[control])
+table.append("")
+table.append(f"Control: {control}. Difference = control minus run, so positive means better.")
+table.append(f"Resume gap (uninterrupted vs control branch): {resume_gap:.6f}")
+
+open(out_dir + "/summary.md", "w").write("\n".join(table) + "\n")
+print("\n".join(table))
