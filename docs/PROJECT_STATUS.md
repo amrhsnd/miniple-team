@@ -1,6 +1,6 @@
 # Project status and team coordination
 
-Last reviewed: 2026-12-05 (Europe/Rome).
+Last reviewed: 2026-12-08 (Europe/Rome).
 
 Read this before starting work, including when using an agent. This document owns progress and task ownership. The [experiment guide](COOLDOWN_EXPERIMENT.md) owns the recipe/run ledger, the [GPU runbook](EMILY_GPU_RUNBOOK.md) owns the pilot handoff, and [PROTOCOL.md](PROTOCOL.md) owns scoring rules. Update each document only for its subject and link evidence here.
 
@@ -8,7 +8,7 @@ Read this before starting work, including when using an agent. This document own
 
 Track A: change the final 30% learning-rate cooldown and compare full-vocabulary next-token validation CE at equal training tokens. Exponents are 1.0 (linear control), 0.5 (candidate), and 0.7 (ablation), with seed 1337 and fixed data. Lower final CE is better.
 
-Stage: Pilot complete (2026-12-06, Emily). Control and three branches finished on frozen tag `pilot-ready-2026-12-05`; pilot CE: linear 3.5029, resumed linear 3.5029, 0.7 3.5075, 0.5 3.5138. Next: team review of the pilot, then the full 3B experiment.
+Stage: Full 3B experiment complete (2026-12-08, Emily). Uninterrupted control and three branches finished on frozen tag `pilot-ready-2026-12-05` (`41b0166`). Official CE: control 3.00895, resumed linear 3.00902, 0.7 3.00753, 0.5 3.00741 (one seed, preliminary). Benchmarks show no difference beyond standard error. Next: decide on extra seeds, final report.
 
 ## Completed and verified
 
@@ -33,7 +33,7 @@ These are CPU and packaging results, not Linux/CUDA compatibility or measured qu
 | Confirm allocation, GPU operator and transfer | Emily is the intended operator; confirmation pending | Record machine, allocated GPU, approved budget, frozen commit, environment and dataset location below |
 | Validate the actual GPU-machine copy | Emily, after allocation | Check all seven hashes, CPU checks and CUDA environment using the runbook |
 | Run and inspect the pilot | Emily, after allocation and handoff | Control and three branches complete; compare uninterrupted/resumed linear CE; retain logs and checkpoints |
-| Full experiment and final evaluation | Unassigned; after pilot review | Download/hash-check full data; follow exact-budget paired recipe, frozen evaluator and full benchmarks |
+| Full experiment and final evaluation | Emily | Done 2026-12-08: control and three branches, official CE and four benchmarks; see the [experiment ledger](COOLDOWN_EXPERIMENT.md#experiment-ledger) and `docs/results/full_3b/` |
 | Final report, plots and submission artifacts | Unassigned | Filled report/result files with measured evidence; current templates are blank |
 
 ## Active work and file ownership
@@ -43,8 +43,8 @@ Use one row per active task and explicit `proposed`, `in progress`, `blocked`, `
 | Owner | Task | Branch / version | Files / scope | Status | Next handoff |
 |---|---|---|---|---|---|
 | Emily | Pilot execution | Frozen tag `pilot-ready-2026-12-05` (`41b0166`) | `runs/pilot_linear`, `runs/pilot_branch_*` | Done | Results in COOLDOWN_EXPERIMENT ledger; artifacts on Emily's Mac |
-
-| Emily | Analysis: code review, plotting/summary script, pilot results check | `emily/analysis` | `docs/CODE_REVIEW.md`, `scripts/plot_results.py` | In progress | Next: evaluate_loss.py on a pilot checkpoint, benchmark plan, seed/noise rule |
+| Emily | Analysis: code review, plotting/summary script, pilot results check | `emily/analysis` (deleted after merge) | `docs/CODE_REVIEW.md`, `docs/ANALYSIS.md`, `scripts/plot_results.py` | Done | Merged via PR #6 and #9 |
+| Emily | Full 3B run, scoring and benchmarks | Frozen tag `pilot-ready-2026-12-05` (`41b0166`) | `docs/results/full_3b/`, `docs/figures/full_3b/` | Done | Checkpoints in `~/miniple_full_runs` on Emily's Mac (hashes verified) |
 
 No other active ownership has been confirmed. Claim a task before editing overlapping files. Move completed details to handoff history and preserve other teammates' entries.
 
@@ -73,6 +73,16 @@ Fill missing fields before launch. Repeat for a new experiment or materially dif
 - Run state and last observation: complete on 2026-12-06; no running job. Instances destroyed after backup.
 - Raw logs, elapsed compute, checkpoint hashes and artifact location: complete `runs/` copy (logs, plots, ledger, environment, 7 checkpoints) on Emily's Mac, all 7 SHA-256 checks OK against `runs/checkpoints.sha256`. Wall time: control 7,253 s; branches 2,200 / 2,186 / 2,176 s. CE taken from the trainer's final frozen 128×2048 validation; `scripts/evaluate_loss.py` not run for the pilot. `stage1_end.pt` SHA-256 3595c7cb…54092.
 - Before releasing a rented instance: copy required checkpoints as well as logs, environment and ledger; verify checkpoint hashes using the runbook.
+
+### Full 3B run (2026-12-07 to 2026-12-08)
+
+- Operator / budget: Emily; about 21.4 GPU-hours of training plus setup and scoring on one Vast instance (0.251 USD/h).
+- Machine: Vast.ai machine 144003 (instance 64651106), 1× RTX 3090, UUID GPU-b4ae988a-91d4-42b0-01e0-6c31dfbcaade, driver 610.57.04.
+- Frozen version: `pilot-ready-2026-12-05` (`41b0166afeffaa584091620de3e1f35599d607b5`), clean checkout.
+- Data: `data/ultrafineweb_3b` installed with `scripts/download_data.py`; `--validate-data-only` passed; all six hashes in `baselines/3b/data.sha256` OK.
+- Commands: control `COOLDOWN_EXPONENT=1.0 OUT_DIR=runs/full_linear GPU_ID=0 bash scripts/train.sh`; branches `COOLDOWN_EXPONENT=<a> OUT_DIR=runs/full_branch_<a> GPU_ID=0 bash scripts/train.sh --resume runs/full_linear/stage1_end.pt` for a = 1.0, 0.5, 0.7.
+- Scoring: `scripts/evaluate_loss.py --batch-size 20` and `scripts/evaluate.py --batch-size 8` (no `--limit`), both on the GPU.
+- Artifacts: logs, metrics, scores, ledger and checkpoint hashes in `docs/results/full_3b/`; plots in `docs/figures/full_3b/`. Five checkpoints (four `final_l3_mix.pt` and `stage1_end.pt`, SHA-256 30037e33…71193) in `~/miniple_full_runs` on Emily's Mac, all hashes verified. `latest.pt` and `mix_start.pt` not kept. Instance destroyed after backup.
 
 ## Data and storage
 
@@ -106,3 +116,5 @@ Append date, owner, branch/commit or PR, changed scope, actual checks, remaining
 - **2026-12-06 — Emily, `emily/pilot-results`:** ran the pilot on frozen tag `pilot-ready-2026-12-05` (`41b0166`). Attempt 1 stopped (thermal throttling, machine 138362). Attempt 2 on machine 150449 completed the control and three branches; CE linear 3.5029, resumed linear 3.5029, 0.7 3.5075, 0.5 3.5138. All seven data hashes and seven checkpoint hashes verified. Remaining: team review, full 3B experiment.
 
 - **2026-12-07 — Emily, `emily/analysis`:** reviewed cooldown change `db9a2ea` (one training change; pilot logged LRs match the formula). Added `scripts/plot_results.py`: main validation-CE graph with target line, LR and training-CE graphs split by candidate count, and a summary table. Tested on pilot runs: Δ vs control branch 0.7 −0.0046, 0.5 −0.0110, resume gap 0.000015 (preliminary, one seed). Remaining: evaluate_loss.py, benchmarks, seed rule.
+
+- **2026-12-08 — Emily, `emily/full-results`:** ran the full 3B experiment on frozen tag `pilot-ready-2026-12-05` (`41b0166`), Vast machine 144003. Control 10.84 h; branches 3.51 / 3.51 / 3.52 h. Official CE: control 3.00895, resumed linear 3.00902 (resume gap 0.000075), 0.7 3.00753, 0.5 3.00741. Four benchmarks within standard error of each other. Data hashes and five checkpoint hashes verified; instance destroyed. Remaining: decide on extra seeds (the decision rule needs three for a claim), final report.
