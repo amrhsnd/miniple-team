@@ -45,8 +45,15 @@ Use one row per active task and explicit `proposed`, `in progress`, `blocked`, `
 | Emily | Pilot execution | Frozen tag `pilot-ready-2026-12-05` (`41b0166`) | `runs/pilot_linear`, `runs/pilot_branch_*` | Done | Results in COOLDOWN_EXPERIMENT ledger; artifacts on Emily's Mac |
 
 | Emily | Analysis: code review, plotting/summary script, pilot results check | `emily/analysis` | `docs/CODE_REVIEW.md`, `scripts/plot_results.py` | In progress | Next: evaluate_loss.py on a pilot checkpoint, benchmark plan, seed/noise rule |
+| Amir | Track A PLE width redistribution | `amir/ple-redistribution` | `model.py`, `train.py`, `scripts/train.sh`, `scripts/check_starter.py`, `tests/test_ple_layout.py` | Ready for review | CPU checks passed. GPU smoke test and quality comparison pending Emily's budget and schedule. |
 
 No other active ownership has been confirmed. Claim a task before editing overlapping files. Move completed details to handoff history and preserve other teammates' entries.
+
+### PLE redistribution handoff
+
+The candidate gives layers 1–6, 7–12 and 13–18 widths 48, 64 and 80, respectively. Total PLE width is 1,152 and both models have 146,496,016 parameters. The hypothesis is that deeper layers can use additional token-specific features to lower fixed-budget validation loss. The candidate uses `PLE_LAYOUT=redistributed` with `scripts/train.sh` (equivalent to `--ple-layout redistributed` in `train.py`). An unset option starts a uniform model from scratch or inherits the saved layout on resume. The candidate's first run starts from scratch in a fresh output directory.
+
+For a GPU smoke test, Emily can reuse verified prepared data and cap wall time including compilation. Record whether forward/backward and optimizer steps complete with finite loss and compare steady-state throughput and peak memory if the cap allows. The smoke test checks feasibility. For quality, hold token budget, seed, data, and training recipe fixed against the uniform linear control and compare final frozen full-vocabulary CE. An equal or higher candidate CE fails the improvement criterion for that comparison. Only use the supplied 3B control if the parity conditions in [Track A](TRACKS.md) hold.
 
 ## Working in parallel
 
@@ -106,3 +113,5 @@ Append date, owner, branch/commit or PR, changed scope, actual checks, remaining
 - **2026-12-06 — Emily, `emily/pilot-results`:** ran the pilot on frozen tag `pilot-ready-2026-12-05` (`41b0166`). Attempt 1 stopped (thermal throttling, machine 138362). Attempt 2 on machine 150449 completed the control and three branches; CE linear 3.5029, resumed linear 3.5029, 0.7 3.5075, 0.5 3.5138. All seven data hashes and seven checkpoint hashes verified. Remaining: team review, full 3B experiment.
 
 - **2026-12-07 — Emily, `emily/analysis`:** reviewed cooldown change `db9a2ea` (one training change; pilot logged LRs match the formula). Added `scripts/plot_results.py`: main validation-CE graph with target line, LR and training-CE graphs split by candidate count, and a summary table. Tested on pilot runs: Δ vs control branch 0.7 −0.0046, 0.5 −0.0110, resume gap 0.000015 (preliminary, one seed). Remaining: evaluate_loss.py, benchmarks, seed rule.
+
+- **2026-12-08 — Amir / agent, `amir/ple-redistribution`:** verified 52 CPU tests, starter checks, and all three frozen validation reference files. On a tiny model with seed 1337, the uniform layout matched `ed2d952` exactly for initial weights and FP32/BF16 logits, loss, and gradients. The candidate completed a tiny CPU loss/backward/optimizer step. GPU time used was zero. Runtime, memory, and quality measurements are pending.

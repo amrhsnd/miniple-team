@@ -68,6 +68,7 @@ def main():
         if name == "train.py":
             assert defaults.warmup_tokens == 10_000_000 and defaults.resume is None
             assert defaults.cooldown_exponent == 1.0
+            assert defaults.ple_layout is None
             assert defaults.validate_data_only is False
         else:
             assert defaults.l2_revision == "02c85641e3d19a854be2e09139c25adaa9518063"
@@ -95,7 +96,8 @@ def main():
             file.chmod(0o755)
         env = dict(os.environ)
         for key in ("PYTHON", "OUT_DIR", "DATA_DIR", "STAGE1_TOKENS", "DECAY_TOKENS",
-                    "MIX_START_TOKENS", "WARMUP_TOKENS", "COOLDOWN_EXPONENT", "SEED", "GPU_ID"):
+                    "MIX_START_TOKENS", "WARMUP_TOKENS", "COOLDOWN_EXPONENT", "SEED", "GPU_ID",
+                    "PLE_LAYOUT"):
             env.pop(key, None)
         log = root / "calls.jsonl"
         gpu_log = root / "gpu_calls.log"
@@ -124,6 +126,7 @@ def main():
         for flag, value in expected.items():
             assert train[train.index(flag) + 1] == value, (flag, train)
         assert "--resume" not in train and "--compile" in train
+        assert "--ple-layout" not in train
         assert "--full-softmax-at-decay" in train
         run = root / "runs/baseline_3b"
         assert (run / "status").read_text().strip() == "complete"
@@ -139,6 +142,11 @@ def main():
         assert resumed[-2:] == ["--resume", str(checkpoint)]
         assert resumed[resumed.index("--cooldown-exponent") + 1] == "0.5"
         assert resumed[resumed.index("--seed") + 1] == "1338"
+        subprocess.run(command, env=dict(env, OUT_DIR="runs/ple", PLE_LAYOUT="redistributed"),
+                       check=True, capture_output=True, text=True)
+        redistributed = json.loads(log.read_text().splitlines()[-1])
+        assert redistributed[redistributed.index("--ple-layout") + 1] == "redistributed"
+        assert "--resume" not in redistributed
         data = root / "data/ultrafineweb_3b"
         data.mkdir(parents=True)
         metadata = data / "metadata.json"

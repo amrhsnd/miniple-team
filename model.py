@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 import math
 from typing import Optional
 
@@ -15,6 +15,8 @@ from attention_sinks import (
     flash_attention_with_sink,
     sdpa_attention_with_sink,
 )
+
+REDISTRIBUTED_PLE_DIMS = (48,) * 6 + (64,) * 6 + (80,) * 6
 
 try:
     from liger_kernel.transformers import LigerFusedLinearCrossEntropyLoss
@@ -64,6 +66,23 @@ class MiniPLEConfig:
     ce_chunk_size: int = 2048
 
     gradient_checkpointing: bool = False
+    ple_layer_dims: tuple[int, ...] | None = None
+
+    def __post_init__(self):
+        if isinstance(self.ple_layer_dims, list):
+            self.ple_layer_dims = tuple(self.ple_layer_dims)
+
+    @property
+    def ple_dims(self) -> tuple[int, ...]:
+        if self.ple_layer_dims is None:
+            return (self.ple_dim,) * self.n_layers
+        return self.ple_layer_dims
+
+    def checkpoint_config(self) -> dict:
+        config = asdict(self)
+        if self.ple_layer_dims is None:
+            del config["ple_layer_dims"]
+        return config
 
     @classmethod
     def from_checkpoint(cls, config: dict) -> "MiniPLEConfig":
@@ -94,6 +113,10 @@ class MiniPLEConfig:
             raise ValueError("attention_pattern must contain one L or G per layer")
         if not isinstance(self.global_nope, bool):
             raise ValueError("global_nope must be a boolean")
+        dims = self.ple_dims
+        if (not isinstance(dims, tuple) or len(dims) != self.n_layers
+                or any(type(dim) is not int or dim <= 0 for dim in dims)):
+            raise ValueError("ple_layer_dims must contain one positive integer per layer")
         if self.attn_backend not in {"auto", "flash", "sdpa"}:
             raise ValueError("attn_backend must be one of: auto, flash, sdpa")
         if self.loss_backend not in {"auto", "torch", "liger", "chunked"}:
@@ -238,11 +261,11 @@ class ReLU2MLP(nn.Module):
 class PLEInjection(nn.Module):
     """Gemma-4-inspired gated injection of a layer-specific token embedding."""
 
-    def __init__(self, cfg: MiniPLEConfig):
+    def __init__(self, cfg: MiniPLEConfig, ple_dim: int):
         super().__init__()
-        self.ple_norm = nn.RMSNorm(cfg.ple_dim, eps=cfg.rms_eps)
-        self.gate = nn.Linear(cfg.d_model, cfg.ple_dim, bias=False)
-        self.out_proj = nn.Linear(cfg.ple_dim, cfg.d_model, bias=False)
+        self.ple_norm = nn.RMSNorm(ple_dim, eps=cfg.rms_eps)
+        self.gate = nn.Linear(cfg.d_model, ple_dim, bias=False)
+        self.out_proj = nn.Linear(ple_dim, cfg.d_model, bias=False)
         self.out_norm = nn.RMSNorm(cfg.d_model, eps=cfg.rms_eps)
 
     def forward(self, x: torch.Tensor, ple: torch.Tensor) -> torch.Tensor:
@@ -253,11 +276,11 @@ class PLEInjection(nn.Module):
 
 
 class MiniPLEBlock(nn.Module):
-    def __init__(self, cfg: MiniPLEConfig, is_local: bool):
+    def __init__(self, cfg: MiniPLEConfig, is_local: bool, ple_dim: int):
         super().__init__()
         self.attn = GQAAttention(cfg, is_local=is_local)
         self.mlp = ReLU2MLP(cfg)
-        self.ple = PLEInjection(cfg)
+        self.ple = PLEInjection(cfg, ple_dim)
 
     def forward(
         self,
@@ -288,20 +311,22 @@ class MiniPLE(nn.Module):
         cfg = MiniPLEConfig() if cfg is None else cfg
         cfg.validate()
         self.cfg = cfg
+        self.ple_dims = cfg.ple_dims
 
         self.token_embedding = nn.Embedding(cfg.vocab_size, cfg.d_model)
 
         # One packed lookup gives every token a distinct PLE vector per layer.
-        self.ple_embedding = nn.Embedding(cfg.vocab_size, cfg.n_layers * cfg.ple_dim)
+        packed_ple_dim = sum(self.ple_dims)
+        self.ple_embedding = nn.Embedding(cfg.vocab_size, packed_ple_dim)
         self.ple_context_norm = nn.RMSNorm(cfg.d_model, eps=cfg.rms_eps)
         self.ple_context_proj = nn.Linear(
-            cfg.d_model, cfg.n_layers * cfg.ple_dim, bias=False
+            cfg.d_model, packed_ple_dim, bias=False
         )
 
         self.blocks = nn.ModuleList(
             [
-                MiniPLEBlock(cfg, is_local=(kind == "L"))
-                for kind in cfg.attention_pattern
+                MiniPLEBlock(cfg, is_local=(kind == "L"), ple_dim=ple_dim)
+                for kind, ple_dim in zip(cfg.attention_pattern, self.ple_dims)
             ]
         )
         self.final_norm = nn.RMSNorm(cfg.d_model, eps=cfg.rms_eps)
@@ -348,15 +373,16 @@ class MiniPLE(nn.Module):
                 return x.to(dtype=target_dtype)
         return x
 
-    def _build_ple(self, input_ids: torch.Tensor, token_emb: torch.Tensor) -> torch.Tensor:
-        b, t = input_ids.shape
-        static = self.ple_embedding(input_ids).to(dtype=token_emb.dtype).view(
-            b, t, self.cfg.n_layers, self.cfg.ple_dim
-        )
-        contextual = self.ple_context_proj(self.ple_context_norm(token_emb)).view(
-            b, t, self.cfg.n_layers, self.cfg.ple_dim
-        )
-        return (static + contextual) * (1.0 / math.sqrt(2.0))
+    def _build_ple(
+        self, input_ids: torch.Tensor, token_emb: torch.Tensor
+    ) -> tuple[torch.Tensor, ...]:
+        static = self.ple_embedding(input_ids).to(dtype=token_emb.dtype)
+        contextual = self.ple_context_proj(self.ple_context_norm(token_emb))
+        packed = (static + contextual) * (1.0 / math.sqrt(2.0))
+        # Split once so backward assembles layer gradients together.
+        if self.cfg.ple_layer_dims is None:
+            return packed.unflatten(-1, (self.cfg.n_layers, self.cfg.ple_dim)).unbind(dim=2)
+        return packed.split(self.ple_dims, dim=-1)
 
     def _decoder(self, input_ids: torch.Tensor, kv_cache=None, cache_lengths=None) -> torch.Tensor:
         _, t = input_ids.shape
@@ -367,8 +393,7 @@ class MiniPLE(nn.Module):
 
         token_emb = self._cast_embedding_activation(self.token_embedding(input_ids))
         x = token_emb * math.sqrt(self.cfg.d_model)
-        # Split once so backward assembles layer gradients together.
-        layer_ples = self._build_ple(input_ids, token_emb).unbind(dim=2)
+        layer_ples = self._build_ple(input_ids, token_emb)
         mask = self.local_mask[:t, :t]
 
         for index, (block, layer_ple) in enumerate(zip(self.blocks, layer_ples)):

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-from dataclasses import asdict
 import hashlib
 import json
 import math
@@ -16,7 +15,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-from model import MiniPLE, MiniPLEConfig
+from model import MiniPLE, MiniPLEConfig, REDISTRIBUTED_PLE_DIMS
 from muon import MuonAdamW
 from sampled_softmax import CandidateBuilder, pr360_candidate_count, schedule_transitions
 from data_progress import read_progress, wait_for_tokens
@@ -157,6 +156,11 @@ def parse_args():
     p.add_argument("--micro-batch", type=int, default=20)
     p.add_argument("--grad-accum", type=int, default=4)
     p.add_argument("--seq-len", type=int, default=2048)
+    p.add_argument(
+        "--ple-layout", choices=("uniform", "redistributed"),
+        help="PLE widths per six layers: uniform 64/64/64 (scratch default) or 48/64/80; "
+             "resume uses the checkpoint layout unless explicitly checked by this option",
+    )
 
     # Muon hidden matrices and auxiliary AdamW use independent peak rates.
     p.add_argument("--lr", type=float, default=6e-4)
@@ -317,7 +321,7 @@ def save_checkpoint(
         "loader_states": loader_states,
         "args": vars(args),
         "schedule": schedule,
-        "model_config": asdict(model.cfg),
+        "model_config": model.cfg.checkpoint_config(),
         "scaler": scaler.state_dict(),
         "torch_rng": torch.get_rng_state(),
         "numpy_rng": np.random.get_state(),
@@ -510,6 +514,7 @@ def main():
 
     prepared_files = meta.get("files", {})
     ckpt = None
+    ple_layer_dims = REDISTRIBUTED_PLE_DIMS if args.ple_layout == "redistributed" else None
     if args.resume is not None:
         ckpt = torch.load(args.resume, map_location="cpu", weights_only=False)
         if ckpt.get("optimizer", {}).get("muon_version") != 1:
@@ -517,8 +522,14 @@ def main():
         cfg = MiniPLEConfig.from_checkpoint(ckpt["model_config"])
         if cfg.vocab_size != vocab_size or cfg.max_seq_len != args.seq_len:
             raise ValueError("Resume vocabulary/context mismatch; keep data and --seq-len unchanged")
+        if args.ple_layout is not None:
+            requested_dims = ple_layer_dims or (cfg.ple_dim,) * cfg.n_layers
+            if cfg.ple_dims != requested_dims:
+                raise ValueError("--ple-layout does not match the checkpoint architecture")
     else:
-        cfg = MiniPLEConfig(vocab_size=vocab_size, max_seq_len=args.seq_len)
+        cfg = MiniPLEConfig(
+            vocab_size=vocab_size, max_seq_len=args.seq_len, ple_layer_dims=ple_layer_dims
+        )
     cfg.attn_backend = args.attn
     cfg.loss_backend = args.loss_backend
     cfg.gradient_checkpointing = args.grad_checkpointing
@@ -531,6 +542,7 @@ def main():
     )
     print(f"position encoding: local=RoPE; global={'NoPE' if cfg.global_nope else 'RoPE'}")
     print(f"attention layout: {cfg.attention_pattern}")
+    print(f"PLE widths: {cfg.ple_dims}")
     print(f"attention windows: local={cfg.local_window}; global/context={cfg.max_seq_len}")
     print(f"learned attention sinks: {cfg.n_layers * cfg.n_heads} (one logit per head)")
 
@@ -784,7 +796,7 @@ def main():
     log_metrics(args.out_dir, "start", step=start_step, total_steps=total_steps,
                 resume=str(args.resume) if args.resume else None,
                 args={k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
-                model_config=asdict(cfg), schedule=schedule)
+                model_config=cfg.checkpoint_config(), schedule=schedule)
 
     for step in range(start_step, total_steps):
         lr_stage = "stable" if step < stage1_steps else "decay"
