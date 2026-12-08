@@ -46,7 +46,8 @@ After pilot verification, the full experiment uses `data/ultrafineweb_3b` downlo
 | Pilot branch 1.0 (resumed linear) | 1337 | 89,948,160 new | 0.61 | **CE 3.5029**, identical to the uninterrupted control to 4 decimals: resuming adds no measurable change. |
 | Pilot branch 0.7 (ablation) | 1337 | 89,948,160 new | 0.60 | **CE 3.5075** (+0.0046 vs linear). |
 | Pilot branch 0.5 (candidate) | 1337 | 89,948,160 new | 0.60 | **CE 3.5138** (+0.0109 vs linear). Pilot ordering: linear < 0.7 < 0.5. Single seed and reduced budget, so this is a pilot observation, not the final result. |
-| Uninterrupted full control | 1337 | 2,999,910,400 | — | Pending pilot results. |
+| Pilot curve/LR audit (CPU; Amir) | 1337 | Existing logs only | 0 | [Reproduced reversal and LR exposure](TRACK_A_PILOT_ANALYSIS.md); 704 logged optimizer LR checks passed; no new training. |
+| Uninterrupted full control | 1337 | 2,999,910,400 | — | Emily reported launch (team update relayed 2026-12-08); exact manifest/live state and result pending. |
 | Full branches from `stage1_end.pt` | 1337 | 899,973,120 new per branch | — | Pending full control checkpoint. |
 
 For each training attempt, record the exact command, Git revision and diff, data and checkpoint SHA-256 hashes, environment, elapsed GPU time, and measured result. Keep failed attempts in the ledger.

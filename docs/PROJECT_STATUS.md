@@ -1,6 +1,6 @@
 # Project status and team coordination
 
-Last reviewed: 2026-12-05 (Europe/Rome).
+Last reviewed: 2026-12-08 (Europe/Rome).
 
 Read this before starting work, including when using an agent. This document owns progress and task ownership. The [experiment guide](COOLDOWN_EXPERIMENT.md) owns the recipe/run ledger, the [GPU runbook](EMILY_GPU_RUNBOOK.md) owns the pilot handoff, and [PROTOCOL.md](PROTOCOL.md) owns scoring rules. Update each document only for its subject and link evidence here.
 
@@ -8,7 +8,7 @@ Read this before starting work, including when using an agent. This document own
 
 Track A: change the final 30% learning-rate cooldown and compare full-vocabulary next-token validation CE at equal training tokens. Exponents are 1.0 (linear control), 0.5 (candidate), and 0.7 (ablation), with seed 1337 and fixed data. Lower final CE is better.
 
-Stage: Pilot complete (2026-12-06, Emily). Control and three branches finished on frozen tag `pilot-ready-2026-12-05`; pilot CE: linear 3.5029, resumed linear 3.5029, 0.7 3.5075, 0.5 3.5138. Next: team review of the pilot, then the full 3B experiment.
+Stage: Pilot complete (2026-12-06, Emily). Control and three branches finished on frozen tag `pilot-ready-2026-12-05`; pilot CE: linear 3.5029, resumed linear 3.5029, 0.7 3.5075, 0.5 3.5138. Emily reported starting the full 3B linear control in the team update relayed on 2026-12-08; launch manifest and live state remain unverified here. Wait for full results while reviewing [the pilot curve analysis](TRACK_A_PILOT_ANALYSIS.md) and planning separate Track A ideas.
 
 ## Completed and verified
 
@@ -25,7 +25,7 @@ Stage: Pilot complete (2026-12-06, Emily). Control and three branches finished o
 
 These are CPU and packaging results, not Linux/CUDA compatibility or measured quality improvements. GPU checks remain the run operator's responsibility. The instructor's supplied full control lacks our common pre-cooldown checkpoint, so our paired experiment still runs its own uninterrupted linear control.
 
-## Before Emily starts training
+## Execution and handoff
 
 | Task | Owner | Status / completion condition |
 |---|---|---|
@@ -33,7 +33,7 @@ These are CPU and packaging results, not Linux/CUDA compatibility or measured qu
 | Confirm allocation, GPU operator and transfer | Emily is the intended operator; confirmation pending | Record machine, allocated GPU, approved budget, frozen commit, environment and dataset location below |
 | Validate the actual GPU-machine copy | Emily, after allocation | Check all seven hashes, CPU checks and CUDA environment using the runbook |
 | Run and inspect the pilot | Emily, after allocation and handoff | Control and three branches complete; compare uninterrupted/resumed linear CE; retain logs and checkpoints |
-| Full experiment and final evaluation | Unassigned; after pilot review | Download/hash-check full data; follow exact-budget paired recipe, frozen evaluator and full benchmarks |
+| Full experiment and final evaluation | Emily reported full-control launch; final evaluation ownership pending | Full manifest pending; preserve stage-1 checkpoint, complete paired branches, frozen evaluator and full benchmarks |
 | Final report, plots and submission artifacts | Unassigned | Filled report/result files with measured evidence; current templates are blank |
 
 ## Active work and file ownership
@@ -46,7 +46,9 @@ Use one row per active task and explicit `proposed`, `in progress`, `blocked`, `
 
 | Emily | Analysis: code review, plotting/summary script, pilot results check | `emily/analysis` | `docs/CODE_REVIEW.md`, `scripts/plot_results.py` | In progress | Next: evaluate_loss.py on a pilot checkpoint, benchmark plan, seed/noise rule |
 
-No other active ownership has been confirmed. Claim a task before editing overlapping files. Move completed details to handoff history and preserve other teammates' entries.
+| Amir | Pilot curve analysis and result-audit handoff | `amir/track-a-pilot-analysis` | New `tools/track_a_analysis/`, `docs/TRACK_A_PILOT_ANALYSIS.md`; own entries in tracker and experiment ledger | Ready for review | Original logs reproduced; seven focused tests passed; PR handoff |
+
+The latest [Emily analysis notes](ANALYSIS.md) record the completed a=0.5 evaluator check, benchmark plan and seed rule; older handoff history below is retained. The full-control launch was reported in a team message, not independently observed in this checkout. Claim a task before editing overlapping files. Move completed details to handoff history and preserve other teammates' entries.
 
 ## Working in parallel
 
@@ -57,7 +59,7 @@ No other active ownership has been confirmed. Claim a task before editing overla
 5. Freeze a clean commit for each run. Keep that checkout, configuration and dataset fixed through completion. Changes on `main` do not authorize altering active runs. Never overwrite another run or stop someone else's job.
 6. At handoff, record actual checks, remaining work and artifact locations, including failed attempts. A plan or launcher script is not a completed run.
 
-## Training handoff / active run manifest
+## Completed pilot manifest
 
 Fill missing fields before launch. Repeat for a new experiment or materially different configuration and retain previous records in the experiment ledger. A manifest does not authorize compute spending.
 
@@ -106,3 +108,5 @@ Append date, owner, branch/commit or PR, changed scope, actual checks, remaining
 - **2026-12-06 — Emily, `emily/pilot-results`:** ran the pilot on frozen tag `pilot-ready-2026-12-05` (`41b0166`). Attempt 1 stopped (thermal throttling, machine 138362). Attempt 2 on machine 150449 completed the control and three branches; CE linear 3.5029, resumed linear 3.5029, 0.7 3.5075, 0.5 3.5138. All seven data hashes and seven checkpoint hashes verified. Remaining: team review, full 3B experiment.
 
 - **2026-12-07 — Emily, `emily/analysis`:** reviewed cooldown change `db9a2ea` (one training change; pilot logged LRs match the formula). Added `scripts/plot_results.py`: main validation-CE graph with target line, LR and training-CE graphs split by candidate count, and a summary table. Tested on pilot runs: Δ vs control branch 0.7 −0.0046, 0.5 −0.0110, resume gap 0.000015 (preliminary, one seed). Remaining: evaluate_loss.py, benchmarks, seed rule.
+
+- **2026-12-08 — Amir, `amir/track-a-pilot-analysis`:** added separate result-check/curve-analysis tools and source-backed tests; reproduced early pilot benefit followed by late loss from immutable artifact commit `1055620`. Verified 704 logged optimizer LRs and exact pilot completion metadata; all 56 CPU tests (including seven new tests), starter check, frozen artifact verification and figure CLI passed. [Analysis and reproduction](TRACK_A_PILOT_ANALYSIS.md) records limits, the full-run handoff and proposed independent peak-LR/warm-up investigations. Generated outputs remain outside Git. Training/evaluation implementations, frozen references and Emily's plotting/review files are unchanged. GPU/API spend: 0. Remaining: review PR, record full-run manifest, complete paired evaluation; no new GPU experiment launched.

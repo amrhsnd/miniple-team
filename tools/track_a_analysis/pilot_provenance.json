@@ -1,0 +1,27 @@
+{
+  "repository": "amrhsnd/miniple-team",
+  "source_commit": "1055620d7c1b53c6ea4c53f5cc3cd84a1cd59284",
+  "retrieved_date": "2026-12-08",
+  "files": [
+    {
+      "file": "pilot_branch_0.5/metrics.jsonl",
+      "sha256": "1056892079cc2f5eaf1b4bbe180683a5cf135ad99d692f3c0ebeb87ec544b83e",
+      "source_url": "https://github.com/amrhsnd/miniple-team/blob/1055620d7c1b53c6ea4c53f5cc3cd84a1cd59284/docs/results/pilot/pilot_branch_0.5/metrics.jsonl"
+    },
+    {
+      "file": "pilot_branch_0.7/metrics.jsonl",
+      "sha256": "d4a92bea84e36974e919e1532fdc9a22cf4dfb75b16e9419ae00ed6e24630ae0",
+      "source_url": "https://github.com/amrhsnd/miniple-team/blob/1055620d7c1b53c6ea4c53f5cc3cd84a1cd59284/docs/results/pilot/pilot_branch_0.7/metrics.jsonl"
+    },
+    {
+      "file": "pilot_branch_1.0/metrics.jsonl",
+      "sha256": "e3148afadb58be1de48fb5ec2644b3c11093017be9435ee8e3b9406212b6d026",
+      "source_url": "https://github.com/amrhsnd/miniple-team/blob/1055620d7c1b53c6ea4c53f5cc3cd84a1cd59284/docs/results/pilot/pilot_branch_1.0/metrics.jsonl"
+    },
+    {
+      "file": "pilot_linear/metrics.jsonl",
+      "sha256": "24f675c14c820c9ba3a07c6b6bf89c4b2ecf4ec528dbb6e9846a2d820a491d3c",
+      "source_url": "https://github.com/amrhsnd/miniple-team/blob/1055620d7c1b53c6ea4c53f5cc3cd84a1cd59284/docs/results/pilot/pilot_linear/metrics.jsonl"
+    }
+  ]
+}
