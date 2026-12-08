@@ -46,7 +46,9 @@ After pilot verification, the full experiment uses `data/ultrafineweb_3b` downlo
 | Pilot branch 1.0 (resumed linear) | 1337 | 89,948,160 new | 0.61 | **CE 3.5029**, identical to the uninterrupted control to 4 decimals: resuming adds no measurable change. |
 | Pilot branch 0.7 (ablation) | 1337 | 89,948,160 new | 0.60 | **CE 3.5075** (+0.0046 vs linear). |
 | Pilot branch 0.5 (candidate) | 1337 | 89,948,160 new | 0.60 | **CE 3.5138** (+0.0109 vs linear). Pilot ordering: linear < 0.7 < 0.5. Single seed and reduced budget, so this is a pilot observation, not the final result. |
-| Uninterrupted full control | 1337 | 2,999,910,400 | — | Pending pilot results. |
-| Full branches from `stage1_end.pt` | 1337 | 899,973,120 new per branch | — | Pending full control checkpoint. |
+| Uninterrupted full control | 1337 | 2,999,910,400 | 10.84 | **CE 3.00895** (official `evaluate_loss.py`, 18,310 updates). Vast machine 144003, RTX 3090, ~82k tok/s stable phase, ~72k decay. Frozen tag `pilot-ready-2026-12-05` (`41b0166`). Benchmarks (HellaSwag acc_norm / PIQA acc / ARC-E acc / ARC-C acc_norm): 0.3297 / 0.6447 / 0.5337 / 0.2543. |
+| Full branch 1.0 (resumed linear) | 1337 | 899,973,120 new | 3.51 | **CE 3.00902**. Resume gap +0.000075 vs the uninterrupted control. Benchmarks 0.3297 / 0.6480 / 0.5328 / 0.2543. |
+| Full branch 0.7 (ablation) | 1337 | 899,973,120 new | 3.52 | **CE 3.00753** (−0.00149 vs branch 1.0). Benchmarks 0.3303 / 0.6442 / 0.5311 / 0.2577. |
+| Full branch 0.5 (candidate) | 1337 | 899,973,120 new | 3.51 | **CE 3.00741** (−0.00161 vs branch 1.0). Benchmarks 0.3286 / 0.6502 / 0.5274 / 0.2577. Ordering 0.5 < 0.7 < linear, the reverse of the pilot. Single seed, so preliminary per the decision rule in `ANALYSIS.md`. Benchmark differences are within standard error. Logs and scores: `docs/results/full_3b/`. |
 
 For each training attempt, record the exact command, Git revision and diff, data and checkpoint SHA-256 hashes, environment, elapsed GPU time, and measured result. Keep failed attempts in the ledger.
