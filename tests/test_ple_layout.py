@@ -1,14 +1,50 @@
 from dataclasses import replace
 import json
 import unittest
+from unittest.mock import patch
 
 import torch
+from torch._dynamo import config as dynamo_config
 
 from model import MiniPLE, MiniPLEConfig, REDISTRIBUTED_PLE_DIMS
 from muon import MuonAdamW
 
 
 class PLELayoutTests(unittest.TestCase):
+    def test_compiled_muon_handles_all_redistributed_shapes(self):
+        config = MiniPLEConfig(
+            vocab_size=32, max_seq_len=8, d_model=16, d_ff=32,
+            n_heads=2, n_kv_heads=1, head_dim=4,
+            ple_layer_dims=(3,) * 6 + (5,) * 6 + (7,) * 6,
+        )
+        model = MiniPLE(config)
+        compile_count = 0
+
+        def count_graph(graph, inputs):
+            nonlocal compile_count
+            compile_count += 1
+            return graph.forward
+
+        compile_kernel = torch.compile
+        limit_name = "recompile_limit" if hasattr(dynamo_config, "recompile_limit") else "cache_size_limit"
+        self.addCleanup(torch._dynamo.reset)
+        with dynamo_config.patch({limit_name: 8}), patch(
+            "muon.torch.compile", side_effect=lambda *args, **kwargs: compile_kernel(
+                *args, **kwargs, backend=count_graph
+            ),
+        ):
+            optimizer = MuonAdamW(
+                model, lr=6e-4, muon_lr=8e-4, weight_decay=0.1, betas=(0.9, 0.95),
+                compile_ns=True,
+            )
+            for parameter in model.parameters():
+                parameter.grad = torch.ones_like(parameter)
+            optimizer.step()
+            self.assertEqual(compile_count, 12)
+            optimizer.param_groups[0]["lr"] *= 0.5
+            optimizer.step()
+            self.assertEqual(compile_count, 12)
+
     def test_equal_parameter_budget(self):
         with torch.device("meta"):
             uniform = MiniPLE()

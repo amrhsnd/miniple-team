@@ -45,7 +45,7 @@ Use one row per active task and explicit `proposed`, `in progress`, `blocked`, `
 | Emily | Pilot execution | Frozen tag `pilot-ready-2026-12-05` (`41b0166`) | `runs/pilot_linear`, `runs/pilot_branch_*` | Done | Results in COOLDOWN_EXPERIMENT ledger; artifacts on Emily's Mac |
 
 | Emily | Analysis: code review, plotting/summary script, pilot results check | `emily/analysis` | `docs/CODE_REVIEW.md`, `scripts/plot_results.py` | In progress | Next: evaluate_loss.py on a pilot checkpoint, benchmark plan, seed/noise rule |
-| Amir | Track A PLE width redistribution | `amir/ple-redistribution` | `model.py`, `train.py`, `scripts/train.sh`, `scripts/check_starter.py`, `tests/test_ple_layout.py` | Ready for review | CPU checks passed. GPU smoke test and quality comparison pending Emily's budget and schedule. |
+| Amir | Track A PLE width redistribution | `amir/ple-redistribution` | `model.py`, `muon.py`, `train.py`, `scripts/train.sh`, `scripts/check_starter.py`, `tests/test_ple_layout.py` | Ready for review | CPU checks passed for the compile-cache fix. GPU retry and quality comparison pending. |
 
 No other active ownership has been confirmed. Claim a task before editing overlapping files. Move completed details to handoff history and preserve other teammates' entries.
 
@@ -115,3 +115,5 @@ Append date, owner, branch/commit or PR, changed scope, actual checks, remaining
 - **2026-12-07 — Emily, `emily/analysis`:** reviewed cooldown change `db9a2ea` (one training change; pilot logged LRs match the formula). Added `scripts/plot_results.py`: main validation-CE graph with target line, LR and training-CE graphs split by candidate count, and a summary table. Tested on pilot runs: Δ vs control branch 0.7 −0.0046, 0.5 −0.0110, resume gap 0.000015 (preliminary, one seed). Remaining: evaluate_loss.py, benchmarks, seed rule.
 
 - **2026-12-08 — Amir / agent, `amir/ple-redistribution`:** verified 52 CPU tests, starter checks, and all three frozen validation reference files. On a tiny model with seed 1337, the uniform layout matched `ed2d952` exactly for initial weights and FP32/BF16 logits, loss, and gradients. The candidate completed a tiny CPU loss/backward/optimizer step. GPU time used was zero. Runtime, memory, and quality measurements are pending.
+
+- **2026-12-09 — Amir / agent, `amir/ple-redistribution`:** the GPU operator reported `FailOnRecompileLimitHit` at startup on `e805ffa`. The redistributed model uses 12 Muon shape buckets and the default Dynamo limit is 8. Muon now raises the limit to at least 16 when compiled buckets exceed it. The CPU regression reproduced the failure before the fix and passed afterward, tracing 12 graphs on the first update and reusing them on the second. All 53 CPU tests, starter checks, and frozen validation artifact checks passed. GPU retry pending.

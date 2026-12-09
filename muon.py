@@ -103,10 +103,6 @@ class MuonAdamW(torch.optim.Optimizer):
         ]
         super().__init__(groups, {})
         self._init_adamw()
-        self._update_bucket = (
-            torch.compile(update_bucket, fullgraph=True, dynamic=False)
-            if compile_ns else update_bucket
-        )
         # Preserve each parameter's state layout; only the computation is batched.
         buckets = {}
         for p, sizes in zip(hidden, splits):
@@ -116,6 +112,16 @@ class MuonAdamW(torch.optim.Optimizer):
                 buckets.setdefault(key, []).append((p, offset, rows))
                 offset += rows
         self._buckets = list(buckets.values())
+        self._update_bucket = update_bucket
+        if compile_ns:
+            from torch._dynamo import config
+
+            # Full-graph static compilation needs a cache entry for each shape.
+            # Older PyTorch versions call this cache_size_limit.
+            limit_name = "recompile_limit" if hasattr(config, "recompile_limit") else "cache_size_limit"
+            if len(self._buckets) > getattr(config, limit_name):
+                setattr(config, limit_name, max(16, len(self._buckets)))
+            self._update_bucket = torch.compile(update_bucket, fullgraph=True, dynamic=False)
         self._lr = torch.zeros((), device=hidden[0].device, dtype=torch.float32)
         self.record_diagnostics = False
         self._diagnostics = {}
