@@ -13,7 +13,7 @@ Record the exact command, code diff, environment, GPU, all attempts, and artifac
 
 ## GPU handoff (not yet run)
 
-Before booking compute, review this local branch and freeze a clean commit. Transfer that exact commit to a separate GPU checkout; the uncommitted changes in `/private/tmp` are not on GitHub. Confirm allocation and budget, install the project's environment, and verify the frozen references and pilot data:
+Before booking compute, review branch `leonard/early-ple` and agree on a frozen commit. Check out that exact commit in a separate GPU checkout. Confirm allocation and budget, install the project's environment, and verify the frozen references and pilot data:
 
 ```bash
 python3 scripts/check_starter.py
