@@ -46,6 +46,8 @@ Use one row per active task and explicit `proposed`, `in progress`, `blocked`, `
 | Emily | Analysis: code review, plotting/summary script, pilot results check | `emily/analysis` (deleted after merge) | `docs/CODE_REVIEW.md`, `docs/ANALYSIS.md`, `scripts/plot_results.py` | Done | Merged via PR #6 and #9 |
 | Emily | Full 3B run, scoring and benchmarks | Frozen tag `pilot-ready-2026-12-05` (`41b0166`) | `docs/results/full_3b/`, `docs/figures/full_3b/` | Done | Checkpoints in `~/miniple_full_runs` on Emily's Mac (hashes verified) |
 
+| Leonard | Early-layer PLE allocation (80 × 9 / 48 × 9) | `leonard/early-ple` | Proposed: `model.py`, `train.py`, `muon.py`, `scripts/train.sh`, `scripts/check_starter.py`, `tests/test_ple_layout.py` | Proposed | Coordinate overlapping PLE files with Amir before implementation; match uniform control and verify parameter count. |
+
 No other active ownership has been confirmed. Claim a task before editing overlapping files. Move completed details to handoff history and preserve other teammates' entries.
 
 ## Working in parallel
