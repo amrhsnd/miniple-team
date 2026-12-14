@@ -12,6 +12,12 @@ mix_start_tokens="${MIX_START_TOKENS:-1500000000}"
 warmup_tokens="${WARMUP_TOKENS:-10000000}"
 cooldown_exponent="${COOLDOWN_EXPONENT:-1.0}"
 seed="${SEED:-1337}"
+ple_args=()
+case "${PLE_LAYOUT:-}" in
+  "") ;;
+  uniform|redistributed|early) ple_args=(--ple-layout "$PLE_LAYOUT") ;;
+  *) echo "PLE_LAYOUT must be uniform, redistributed, or early" >&2; exit 2 ;;
+esac
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}"
 export TORCHINDUCTOR_COMPILE_THREADS="${TORCHINDUCTOR_COMPILE_THREADS:-4}"
 export PYTHONUNBUFFERED=1
@@ -67,6 +73,7 @@ printf '%s\n' training >"$out_dir/status"
   --micro-batch 20 --grad-accum 4 --seq-len 2048 \
   --lr 6e-4 --muon-lr 8e-4 --warmup-tokens "$warmup_tokens" \
   --cooldown-exponent "$cooldown_exponent" \
+  ${ple_args[@]+"${ple_args[@]}"} \
   --attn flash --loss-backend liger --dtype bf16 \
   --sampled-softmax pr360 --full-softmax-at-decay \
   --compile --compile-mode max-autotune-no-cudagraphs \
