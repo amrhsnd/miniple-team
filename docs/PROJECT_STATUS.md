@@ -79,6 +79,7 @@ Fill missing fields before launch. Repeat for a new experiment or materially dif
 ### Full 3B run (2026-12-07 to 2026-12-08)
 
 - Operator / budget: Emily; about 21.4 GPU-hours of training plus setup and scoring on one Vast instance (0.251 USD/h).
+- Total GPU cost (all work, from the Vast.ai invoice of 14 Dec 2026): 32.40 USD, about 129 GPU-hours, covering pilots, the three seeds, Amir's and Leonard's runs, tests and false starts.
 - Machine: Vast.ai machine 144003 (instance 64651106), 1× RTX 3090, UUID GPU-b4ae988a-91d4-42b0-01e0-6c31dfbcaade, driver 610.57.04.
 - Frozen version: `pilot-ready-2026-12-05` (`41b0166afeffaa584091620de3e1f35599d607b5`), clean checkout.
 - Data: `data/ultrafineweb_3b` installed with `scripts/download_data.py`; `--validate-data-only` passed; all six hashes in `baselines/3b/data.sha256` OK.
